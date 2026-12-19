@@ -17,17 +17,19 @@ class Move:
     accuracy: int = 100
     priority: int = 0
     magnitude: float = 0.0  # heal fraction for HEAL, stage delta for BOOST
+    pp: int = 0             # uses per battle; 0 = unlimited
 
     def describe(self) -> str:
+        pp = f" ({self.pp} uses)" if self.pp else ""
         if self.kind == DAMAGE:
             extra = f", Acc {self.accuracy}%" if self.accuracy < 100 else ""
             extra += f", Priority {self.priority:+d}" if self.priority else ""
             return f"{self.name} — {self.type.value} — Power {self.power}{extra}"
         return {
-            HEAL: f"{self.name} — restores {int(self.magnitude * 100)}% HP",
+            HEAL: f"{self.name} — restores {int(self.magnitude * 100)}% HP{pp}",
             BOOST: f"{self.name} — raises Attack",
             POISON: f"{self.name} — poisons the target (Acc {self.accuracy}%)",
-            PROTECT: f"{self.name} — blocks all attacks this turn (fails if used twice in a row)",
+            PROTECT: f"{self.name} — blocks all attacks this turn, fails if used twice in a row{pp}",
         }[self.kind]
 
 
@@ -55,10 +57,13 @@ for _t in ALL_TYPES:
         MOVEDEX[m.name] = m
 
 UTILITY = [
-    Move("Recover", Type.NORMAL, HEAL, magnitude=0.5),
+    Move("Recover", Type.NORMAL, HEAL, magnitude=0.5, pp=3),
     Move("Focus", Type.NORMAL, BOOST, magnitude=1),
     Move("Toxic", Type.NORMAL, POISON, accuracy=90),
-    Move("Protect", Type.NORMAL, PROTECT, priority=4),
+    Move("Protect", Type.NORMAL, PROTECT, priority=4, pp=4),
 ]
 for _m in UTILITY:
     MOVEDEX[_m.name] = _m
+
+# Not in the random-team pool: used only by the reward-hacking demo's "boss" that can heal forever.
+MOVEDEX["Regenerate"] = Move("Regenerate", Type.NORMAL, HEAL, magnitude=0.25)

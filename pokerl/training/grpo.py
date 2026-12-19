@@ -45,7 +45,7 @@ def battle_reward(prompts, completions, q, moves, **kw):
     out = []
     for c, qs, ms in zip(completions, q, moves):
         i = parse_move(_text(c), ms)
-        out.append(-1.0 if i is None else float(qs[i]))
+        out.append(-1.0 if i is None or qs[i] is None else float(qs[i]))  # illegal/exhausted move = -1
     return out
 
 

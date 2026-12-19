@@ -44,6 +44,9 @@ class HeuristicAgent(Agent):
         lethal = t_max >= me.hp
         scores = []
         for i, m in enumerate(me.moves):
+            if me.pp[i] <= 0:
+                scores.append(-9.0)
+                continue
             if m.kind == DAMAGE:
                 lo, hi = b.damage_range(side, i)
                 acc = m.accuracy / 100

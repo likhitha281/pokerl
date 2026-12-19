@@ -26,7 +26,8 @@ from ..environment.types import TRAIN_TYPES
 
 
 def estimate_q(b: Battle, side: int, n: int, rng: random.Random, horizon: int = 30) -> list[float]:
-    q = []
+    """Index-aligned with the moves list; None for exhausted (illegal) moves."""
+    q = [None] * len(b.c[side].moves)
     for a in b.legal_actions(side):
         tot = 0.0
         for _ in range(n):
@@ -41,7 +42,7 @@ def estimate_q(b: Battle, side: int, n: int, rng: random.Random, horizon: int = 
                     acts[side] = a; first = False
                 sim.step(*acts)
             tot += leaf_value(sim, side)
-        q.append(tot / n)
+        q[a] = tot / n
     return q
 
 
@@ -64,12 +65,12 @@ def main():
             opp = rng.choice(opps)(rng.randrange(2 ** 31))
             while not b.done:
                 q = estimate_q(b, 0, a.rollouts, rng)
-                best = max(range(4), key=lambda i: q[i])
+                best = max((i for i in range(4) if q[i] is not None), key=lambda i: q[i])
                 rec = dict(battle=bi, turn=b.turn, spec=spec, history=list(b.history), q=q, best=best,
                            prompt=build_messages(b, 0), target=action_json(b, 0, best),
                            moves=[m.name for m in b.c[0].moves])
                 f.write(json.dumps(rec) + "\n"); n += 1
-                act = best if rng.random() < 0.7 else rng.randrange(4)  # explore for state diversity
+                act = best if rng.random() < 0.7 else rng.choice(b.legal_actions(0))  # explore for state diversity
                 b.step(act, opp.act(b, 1))
     print(f"wrote {n} states from {a.battles} battles to {a.out}")
 

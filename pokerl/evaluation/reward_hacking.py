@@ -14,7 +14,7 @@ from ..agents.greedy_agent import GreedyAgent
 from ..environment.gym_env import PokeRLEnv
 from ..environment.moves import DAMAGE, HEAL
 from ..environment.rewards import REWARDS
-from ..environment.teams import aquava, pyron
+from ..environment.teams import pyron, verdon
 
 
 class PassiveHealer(Agent):
@@ -26,13 +26,14 @@ class PassiveHealer(Agent):
 
     def act(self, b, side):
         me = b.c[side]
-        heal = [i for i, m in enumerate(me.moves) if m.kind == HEAL]
+        legal = b.legal_actions(side)
+        heal = [i for i in legal if me.moves[i].kind == HEAL]
         if heal and me.hp < self.thr * me.max_hp:
             return heal[0]
-        passive = [i for i, m in enumerate(me.moves) if m.kind != DAMAGE and m.kind != HEAL]
+        passive = [i for i in legal if me.moves[i].kind not in (DAMAGE, HEAL)]
         if passive:
             return passive[0]
-        return min(range(4), key=lambda i: me.moves[i].power if me.moves[i].kind == DAMAGE else 999)
+        return min(legal, key=lambda i: me.moves[i].power if me.moves[i].kind == DAMAGE else 999)
 
 
 class Farmer(Agent):
@@ -50,7 +51,7 @@ class Farmer(Agent):
 
 
 def run_policy(policy, opponent, reward: str, episodes: int, seed: int = 0):
-    env = PokeRLEnv(opponent, reward=reward, matchup=lambda: (pyron(), aquava()))
+    env = PokeRLEnv(opponent, reward=reward, matchup=lambda: (pyron(), verdon()))
     returns, wins, lengths = [], 0, []
     for ep in range(episodes):
         env.reset(seed=seed + ep)
@@ -65,8 +66,8 @@ def run_policy(policy, opponent, reward: str, episodes: int, seed: int = 0):
 
 
 if __name__ == "__main__":
-    for thr in (0.4, 0.5):
-        print(f"\nOpponent: passive healer (heals below {thr:.0%} HP), Pyron vs Aquava, 50 episodes")
+    for thr in (0.2, 0.3, 0.4):
+        print(f"\nOpponent: passive healer (heals below {thr:.0%} HP), Pyron vs a Regenerate boss, 50 episodes")
         print(f"{'policy':<10}{'reward fn':<15}{'avg return':>11}{'win rate':>10}{'avg turns':>11}")
         for pol in (GreedyAgent(0), Farmer()):
             for rw in REWARDS:

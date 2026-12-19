@@ -40,3 +40,9 @@ def pyron() -> Creature:
 def aquava() -> Creature:
     return Creature("Aquava", Type.WATER, 110, 95, 95, 80,
                     tuple(MOVEDEX[n] for n in ("Water Blast", "Protect", "Recover", "Toxic")))
+
+
+def verdon() -> Creature:
+    """Demo 'boss' for the reward-hacking experiment: can heal forever (Regenerate has unlimited uses)."""
+    return Creature("Verdon", Type.GRASS, 110, 95, 95, 80,
+                    tuple(MOVEDEX[n] for n in ("Leaf Slash", "Protect", "Regenerate", "Focus")))

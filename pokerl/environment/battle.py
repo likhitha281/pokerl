@@ -8,6 +8,12 @@ from .creature import Creature
 from .moves import BOOST, DAMAGE, HEAL, POISON, PROTECT, Move
 from .types import DEFAULT_CHART, Type
 
+# Tunable rules (swept by evaluation/gate.py). Damage must be small relative to HP, otherwise games end in
+# ~2 turns and utility moves can never pay for their tempo.
+DAMAGE_K = 0.13
+HEAL_SCALE = 1.0
+POISON_FRAC = 16  # poison deals max_hp // POISON_FRAC per turn
+
 WEATHER_BOOST = {"sun": {Type.FIRE: 1.5, Type.WATER: 0.5}, "rain": {Type.WATER: 1.5, Type.FIRE: 0.5}}
 
 
@@ -60,11 +66,12 @@ class Battle:
         return 1 if f0 else 0
 
     def legal_actions(self, side: int) -> list[int]:
-        return list(range(len(self.c[side].moves)))
+        c = self.c[side]
+        return [i for i in range(len(c.moves)) if c.pp[i] > 0]
 
     def calc_damage(self, user: Creature, tgt: Creature, mv: Move, roll: float = 1.0) -> int:
         atk = user.attack * stage_mult(user.atk_stage)
-        base = (mv.power * atk / tgt.defense) * 0.5 + 2
+        base = (mv.power * atk / tgt.defense) * DAMAGE_K + 2
         eff = self.chart[(mv.type, tgt.type)]
         stab = 1.5 if mv.type == user.type else 1.0
         wx = WEATHER_BOOST.get(self.weather, {}).get(mv.type, 1.0)
@@ -81,6 +88,10 @@ class Battle:
     def step(self, a0: int, a1: int) -> dict:
         assert not self.done, "battle already finished"
         acts = [a0, a1]
+        for s in (0, 1):  # illegal (exhausted) move -> first legal damaging move
+            if self.c[s].pp[acts[s]] <= 0:
+                acts[s] = next(i for i in self.legal_actions(s) if self.c[s].moves[i].kind == DAMAGE)
+        a0, a1 = acts
         hp_before = [c.hp for c in self.c]
         self.dealt = [0, 0]
         for c in self.c:
@@ -92,10 +103,12 @@ class Battle:
             if user.fainted or tgt.fainted:
                 continue
             self.revealed[s].add(acts[s])
+            if user.pp[acts[s]] < 999:
+                user.pp[acts[s]] -= 1
             self._execute(s, user, tgt, mv)
         for c in self.c:  # end-of-turn poison
             if c.poisoned and not c.fainted:
-                c.hp = max(0, c.hp - max(1, c.max_hp // 8))
+                c.hp = max(0, c.hp - max(1, c.max_hp // POISON_FRAC))
         self.history.append((a0, a1))
         self.turn += 1
         return {"hp_before": hp_before, "hp_after": [c.hp for c in self.c], "dealt": list(self.dealt)}
@@ -105,7 +118,7 @@ class Battle:
             user.protected = not user.protected_prev
             return
         if mv.kind == HEAL:
-            user.hp = min(user.max_hp, user.hp + int(user.max_hp * mv.magnitude))
+            user.hp = min(user.max_hp, user.hp + int(user.max_hp * mv.magnitude * HEAL_SCALE))
         elif mv.kind == BOOST:
             user.atk_stage = min(3, user.atk_stage + int(mv.magnitude))
         elif mv.kind in (DAMAGE, POISON):

@@ -1,0 +1,12 @@
+      random vs greedy         66.5 - 53.5  
+      random vs type-aware     20.5 - 99.5  
+      random vs mcts           25.5 - 94.5  
+      greedy vs type-aware     25.0 - 95.0  
+      greedy vs mcts           50.5 - 69.5  
+  type-aware vs mcts           60.0 - 60.0  
+
+POKÉRL LEAGUE
+type-aware       1119
+mcts             1069
+greedy            920
+random            893

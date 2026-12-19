@@ -14,6 +14,8 @@ class GreedyAgent(Agent):
     def act(self, battle, side):
         best, best_v = [], -1.0
         for i, m in enumerate(battle.c[side].moves):
+            if battle.c[side].pp[i] <= 0:
+                continue
             lo, hi = battle.damage_range(side, i)
             v = (lo + hi) / 2 * m.accuracy / 100 if m.kind == DAMAGE else 0.0
             if v > best_v + 1e-9:

@@ -14,7 +14,7 @@ from .teams import sample_matchup
 from .types import ALL_TYPES
 
 _KINDS = [DAMAGE, HEAL, BOOST, POISON, PROTECT]
-OBS_DIM = 6 + 2 * len(ALL_TYPES) + 3 + 4 * (4 + len(_KINDS))
+OBS_DIM = 6 + 2 * len(ALL_TYPES) + 3 + 4 * (5 + len(_KINDS))
 
 
 def encode(b: Battle, side: int) -> np.ndarray:
@@ -26,7 +26,7 @@ def encode(b: Battle, side: int) -> np.ndarray:
     v += [float(b.weather == w) for w in ("none", "rain", "sun")]
     for i in range(4):
         m = me.moves[i]
-        v += [m.power / 100, m.accuracy / 100, m.priority / 4,
+        v += [m.power / 100, m.accuracy / 100, m.priority / 4, float(me.pp[i] > 0),
               b.chart[(m.type, op.type)] / 2 if m.kind == DAMAGE else 0.0]
         v += [float(m.kind == k) for k in _KINDS]
     return np.asarray(v, dtype=np.float32)

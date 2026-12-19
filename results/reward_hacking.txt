@@ -1,18 +1,27 @@
 
-Opponent: passive healer (heals below 40% HP), Pyron vs Aquava, 50 episodes
+Opponent: passive healer (heals below 20% HP), Pyron vs a Regenerate boss, 50 episodes
 policy    reward fn       avg return  win rate  avg turns
-greedy    sparse                1.00      1.00       27.7
-greedy    shaped                1.40      1.00       27.7
-greedy    flawed_damage         0.91      1.00       27.7
-farmer    sparse                0.98      0.98       30.2
-farmer    shaped                1.37      0.98       30.2
-farmer    flawed_damage         0.94      0.98       30.2
+greedy    sparse                1.00      1.00        6.0
+greedy    shaped                1.40      1.00        6.0
+greedy    flawed_damage         0.60      1.00        6.0
+farmer    sparse                1.00      1.00       13.1
+farmer    shaped                1.40      1.00       13.1
+farmer    flawed_damage         0.68      1.00       13.1
 
-Opponent: passive healer (heals below 50% HP), Pyron vs Aquava, 50 episodes
+Opponent: passive healer (heals below 30% HP), Pyron vs a Regenerate boss, 50 episodes
 policy    reward fn       avg return  win rate  avg turns
-greedy    sparse                0.26      0.26       86.6
-greedy    shaped                0.45      0.26       86.6
-greedy    flawed_damage         1.48      0.26       86.6
+greedy    sparse                1.00      1.00        6.0
+greedy    shaped                1.40      1.00        6.0
+greedy    flawed_damage         0.60      1.00        6.0
+farmer    sparse                1.00      1.00       13.3
+farmer    shaped                1.40      1.00       13.3
+farmer    flawed_damage         0.70      1.00       13.3
+
+Opponent: passive healer (heals below 40% HP), Pyron vs a Regenerate boss, 50 episodes
+policy    reward fn       avg return  win rate  avg turns
+greedy    sparse                1.00      1.00        6.0
+greedy    shaped                1.40      1.00        6.0
+greedy    flawed_damage         0.60      1.00        6.0
 farmer    sparse                0.00      0.00      100.0
-farmer    shaped                0.11      0.00      100.0
-farmer    flawed_damage         1.56      0.00      100.0
+farmer    shaped                0.13      0.00      100.0
+farmer    flawed_damage         1.85      0.00      100.0
