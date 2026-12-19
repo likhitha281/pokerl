@@ -47,7 +47,7 @@ def run(agents: dict, pairs: int = 100, seed: int = 0) -> dict:
                                      for (i, j) in wins if i < j}}
 
 
-def default_agents(mcts_iters: int = 100) -> dict:
+def default_agents(mcts_iters: int = 150) -> dict:
     return {"random": RandomAgent(0), "greedy": GreedyAgent(0), "type-aware": HeuristicAgent(),
             "mcts": MCTSAgent(iterations=mcts_iters, seed=0)}
 
@@ -55,7 +55,7 @@ def default_agents(mcts_iters: int = 100) -> dict:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--pairs", type=int, default=100)
-    ap.add_argument("--mcts-iters", type=int, default=100)
+    ap.add_argument("--mcts-iters", type=int, default=150)
     ap.add_argument("--out", default="results/tournament.json")
     a = ap.parse_args()
     res = run(default_agents(a.mcts_iters), a.pairs)

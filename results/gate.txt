@@ -1,0 +1,7 @@
+greedy > random                              0.563  [0.507, 0.619]  n=300
+type-aware > greedy                          0.657  [0.603, 0.710]  n=300
+type-aware > damage-only type-aware (ablation) 0.733  [0.683, 0.783]  n=300
+mcts > greedy                                0.546  [0.457, 0.635]  n=120
+mcts > type-aware                            0.458  [0.369, 0.547]  n=120
+
+rungs with lower 95% bound > 0.5: 3 / 5

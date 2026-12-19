@@ -16,6 +16,7 @@ class Creature:
     speed: int
     moves: tuple[Move, ...]
     hp: int = field(init=False)
+    pp: list = field(init=False)
     atk_stage: int = 0
     poisoned: bool = False
     protected: bool = False       # protecting this turn
@@ -23,6 +24,7 @@ class Creature:
 
     def __post_init__(self):
         self.hp = self.max_hp
+        self.pp = [m.pp if m.pp else 999 for m in self.moves]
 
     @property
     def fainted(self) -> bool:

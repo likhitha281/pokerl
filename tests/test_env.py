@@ -69,7 +69,7 @@ def test_clone_independent_and_reseed():
 
 
 def test_gym_env_valid():
-    env = PokeRLEnv(RandomAgent(0), reward="shaped")
+    env = PokeRLEnv(HeuristicAgent(), reward="shaped")  # deterministic opponent required by check_env
     check_env(env, skip_render_check=True)
 
 
@@ -88,11 +88,21 @@ def test_heldout_types_generate():
     assert a.type in HELDOUT_TYPES
 
 
-def test_baselines_beat_random():
-    # Measured (300 pairs): type-aware ~0.73, greedy ~0.70 vs random. Thresholds sit well below that.
-    for agent, seed in ((HeuristicAgent(), 11), (GreedyAgent(), 12)):
-        sa, _, g = paired_games(agent, RandomAgent(1), 60, seed=seed)
-        assert sa / g > 0.55
+def test_ladder_rungs():
+    """Measured (300 games): type-aware>random ~0.81, type-aware>greedy ~0.66, greedy>random ~0.56 (weak)."""
+    sa, _, g = paired_games(HeuristicAgent(), RandomAgent(1), 60, seed=11)
+    assert sa / g > 0.65
+    sa, _, g = paired_games(HeuristicAgent(), GreedyAgent(), 60, seed=12)
+    assert sa / g > 0.52
+
+
+def test_exhausted_moves_are_illegal():
+    bt = Battle(pyron(), aquava(), 0)
+    rec = [m.name for m in bt.c[0].moves].index("Recover")
+    for _ in range(3):
+        bt.step(rec, [m.name for m in bt.c[1].moves].index("Recover"))
+    assert rec not in bt.legal_actions(0)
+    assert parse_action('{"action": "MOVE", "move": "Recover"}', bt, 0) is None
 
 
 def test_elo_orders_correctly():

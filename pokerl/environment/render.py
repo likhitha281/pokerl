@@ -17,7 +17,7 @@ def battle_to_text(b: Battle, side: int) -> str:
     lines = [f"TURN {b.turn}", "", "YOUR CREATURE", me.name, f"Type: {me.type.value}",
              f"HP: {me.hp} / {me.max_hp}", f"Attack stage: {me.atk_stage:+d}",
              f"Status: {'Poisoned' if me.poisoned else 'None'}", f"Speed: {me.speed}", "", "Moves:"]
-    lines += [f"{i + 1}. {m.describe()}" for i, m in enumerate(me.moves)]
+    lines += [f"{i + 1}. {m.describe()}" + (f" [{me.pp[i]} left]" if me.pp[i] < 999 else "") for i, m in enumerate(me.moves)]
     seen = [op.moves[i].name for i in sorted(b.revealed[1 - side])]
     lines += ["", "OPPONENT", op.name, f"Type: {op.type.value}", f"HP: {op.hp} / {op.max_hp}",
               f"Attack stage: {op.atk_stage:+d}", f"Status: {'Poisoned' if op.poisoned else 'None'}",
@@ -44,4 +44,7 @@ def parse_action(text: str, b: Battle, side: int) -> int | None:
     if not isinstance(obj, dict) or obj.get("action") != "MOVE":
         return None
     names = [m.name for m in b.c[side].moves]
-    return names.index(obj.get("move")) if obj.get("move") in names else None
+    if obj.get("move") not in names:
+        return None
+    i = names.index(obj["move"])
+    return i if b.c[side].pp[i] > 0 else None
