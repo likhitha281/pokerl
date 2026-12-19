@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pokerl"
+version = "0.1.0"
+description = "Training language-model agents for strategic turn-based battles with SFT, DPO and GRPO"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["gymnasium>=0.29", "numpy", "requests", "pyyaml"]
+
+[project.optional-dependencies]
+train = ["torch", "transformers", "trl>=0.21", "peft", "datasets", "accelerate"]
+serve = ["vllm"]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+include = ["pokerl*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

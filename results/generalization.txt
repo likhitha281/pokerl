@@ -1,0 +1,5 @@
+type-aware vs random | in-dist (train types)    win rate 0.775
+type-aware vs random | unseen types             win rate 0.757
+type-aware vs random | train vs unseen          win rate 0.752
+type-aware vs random | weather shift (sun)      win rate 0.770
+type-aware vs random | modified type chart      win rate 0.777
