@@ -1,0 +1,34 @@
+{
+  "elo": {
+    "random": 880.6293505511081,
+    "greedy": 1019.8570590120679,
+    "type-aware": 1057.059311438256,
+    "mcts": 1042.454278998568
+  },
+  "matches": {
+    "random vs greedy": [
+      65.5,
+      134.5
+    ],
+    "random vs type-aware": [
+      58.0,
+      142.0
+    ],
+    "random vs mcts": [
+      47.5,
+      152.5
+    ],
+    "greedy vs type-aware": [
+      83.0,
+      117.0
+    ],
+    "greedy vs mcts": [
+      103.5,
+      96.5
+    ],
+    "type-aware vs mcts": [
+      103.0,
+      97.0
+    ]
+  }
+}

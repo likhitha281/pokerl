@@ -1,0 +1,18 @@
+
+Opponent: passive healer (heals below 40% HP), Pyron vs Aquava, 50 episodes
+policy    reward fn       avg return  win rate  avg turns
+greedy    sparse                1.00      1.00       27.7
+greedy    shaped                1.40      1.00       27.7
+greedy    flawed_damage         0.91      1.00       27.7
+farmer    sparse                0.98      0.98       30.2
+farmer    shaped                1.37      0.98       30.2
+farmer    flawed_damage         0.94      0.98       30.2
+
+Opponent: passive healer (heals below 50% HP), Pyron vs Aquava, 50 episodes
+policy    reward fn       avg return  win rate  avg turns
+greedy    sparse                0.26      0.26       86.6
+greedy    shaped                0.45      0.26       86.6
+greedy    flawed_damage         1.48      0.26       86.6
+farmer    sparse                0.00      0.00      100.0
+farmer    shaped                0.11      0.00      100.0
+farmer    flawed_damage         1.56      0.00      100.0
