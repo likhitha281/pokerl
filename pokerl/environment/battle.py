@@ -94,6 +94,7 @@ class Battle:
         a0, a1 = acts
         hp_before = [c.hp for c in self.c]
         self.dealt = [0, 0]
+        self.events = []  # narration of this step (used by the play UI)
         for c in self.c:
             c.protected_prev, c.protected = c.protected, False
         order = sorted((0, 1), key=lambda s: (-self.c[s].moves[acts[s]].priority,
@@ -109,6 +110,7 @@ class Battle:
         for c in self.c:  # end-of-turn poison
             if c.poisoned and not c.fainted:
                 c.hp = max(0, c.hp - max(1, c.max_hp // POISON_FRAC))
+                self.events.append(f"{c.name} is hurt by poison.")
         self.history.append((a0, a1))
         self.turn += 1
         return {"hp_before": hp_before, "hp_after": [c.hp for c in self.c], "dealt": list(self.dealt)}
@@ -116,19 +118,28 @@ class Battle:
     def _execute(self, s: int, user: Creature, tgt: Creature, mv: Move):
         if mv.kind == PROTECT:
             user.protected = not user.protected_prev
+            self.events.append(f"{user.name} braced with Protect." if user.protected else f"{user.name}’s Protect failed.")
             return
         if mv.kind == HEAL:
             user.hp = min(user.max_hp, user.hp + int(user.max_hp * mv.magnitude * HEAL_SCALE))
+            self.events.append(f"{user.name} used {mv.name} and recovered HP.")
         elif mv.kind == BOOST:
             user.atk_stage = min(3, user.atk_stage + int(mv.magnitude))
+            self.events.append(f"{user.name} used {mv.name}. Attack rose.")
         elif mv.kind in (DAMAGE, POISON):
             if tgt.protected:
+                self.events.append(f"{user.name} used {mv.name}, but {tgt.name} protected itself.")
                 return
             if self.rng.random() * 100 >= mv.accuracy:
+                self.events.append(f"{user.name} used {mv.name}, but it missed.")
                 return
             if mv.kind == DAMAGE:
                 dmg = self.calc_damage(user, tgt, mv, self.rng.uniform(.85, 1.0))
                 self.dealt[s] += min(dmg, tgt.hp)
                 tgt.hp = max(0, tgt.hp - dmg)
+                e = self.chart[(mv.type, tgt.type)]
+                note = " It’s super effective!" if e > 1 else " It’s not very effective." if 0 < e < 1 else " It had no effect." if e == 0 else ""
+                self.events.append(f"{user.name} used {mv.name}: {dmg} damage.{note}")
             else:
                 tgt.poisoned = True
+                self.events.append(f"{user.name} used {mv.name}. {tgt.name} was poisoned.")

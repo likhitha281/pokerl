@@ -19,5 +19,8 @@ dev = ["pytest", "ruff"]
 [tool.setuptools.packages.find]
 include = ["pokerl*"]
 
+[tool.setuptools.package-data]
+pokerl = ["play/*.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

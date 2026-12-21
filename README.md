@@ -14,7 +14,8 @@ the environment validates and executes it.
 | 1 | Generalization splits, reward-hacking demo | **Implemented, runs** |
 | 2–3 | `LLMAgent` (OpenAI-compatible / vLLM, guided JSON), batched LLM eval | Written, **not yet run against a live server** |
 | 4–6 | SFT / DPO / GRPO scripts (TRL + LoRA), step-level data generation | Data generation **runs**; trainers **not yet run on a GPU** — expect small API fixes depending on TRL version |
-| 7–8 | Human-preference UI, multi-turn episodic GRPO, 3v3 switching | Not started |
+| 8 | Playable UI (browser + terminal) with game logging | **Implemented**; tested via API and HTTP, not yet checked in a real browser |
+| 7–8 | Human preference labelling UI, multi-turn episodic GRPO, 3v3 switching | Not started |
 
 ### Phase-1 gate: strategic headroom (v0.2 dynamics)
 v0.1 failed this gate: games lasted ~2 turns and no utility move ever paid for its tempo, so greedy was
@@ -42,6 +43,16 @@ So the ladder that holds is `{type-aware, MCTS} > {greedy, random}`. Two rungs t
 Reward-hacking demo (`results/reward_hacking.txt`): against a boss that can heal indefinitely and a healing
 threshold of 40%, the farming policy never wins (0% over 100 turns) yet earns a flawed-reward return of 1.85 versus 0.60
 for the policy that wins. Under the sparse reward it correctly scores 0.00 vs 1.00.
+
+## Play it yourself
+```bash
+python -m pokerl.play                          # browser UI at http://127.0.0.1:8765
+python -m pokerl.play --cli --opponent mcts    # terminal mode (works over plain SSH)
+python -m pokerl.play --llm-model grpo         # adds your vLLM-served model as an opponent
+```
+Opponents: random, greedy, type-aware, mcts (and `llm`). On a cluster, run it there and forward the port
+(`ssh -L 8765:localhost:8765 user@host`). Finished games are appended to `data/human_games.jsonl`
+(spec + move history), which can later be turned into human preference pairs for DPO.
 
 ## Quickstart
 ```bash
