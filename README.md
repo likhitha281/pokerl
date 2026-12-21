@@ -14,7 +14,7 @@ the environment validates and executes it.
 | 1 | Generalization splits, reward-hacking demo | **Implemented, runs** |
 | 2–3 | `LLMAgent` (OpenAI-compatible / vLLM, guided JSON), batched LLM eval | Written, **not yet run against a live server** |
 | 4–6 | SFT / DPO / GRPO scripts (TRL + LoRA), step-level data generation | Data generation **runs**; trainers **not yet run on a GPU** — expect small API fixes depending on TRL version |
-| 8 | Playable UI (browser + terminal) with game logging | **Implemented**; tested via API and HTTP, not yet checked in a real browser |
+| 8 | Playable UI: local server, terminal, and static GitHub Pages build (Pyodide) | **Implemented**. Python-in-Pyodide tested in Node; the page itself is **not yet checked in a real browser** |
 | 7–8 | Human preference labelling UI, multi-turn episodic GRPO, 3v3 switching | Not started |
 
 ### Phase-1 gate: strategic headroom (v0.2 dynamics)
@@ -53,6 +53,21 @@ python -m pokerl.play --llm-model grpo         # adds your vLLM-served model as 
 Opponents: random, greedy, type-aware, mcts (and `llm`). On a cluster, run it there and forward the port
 (`ssh -L 8765:localhost:8765 user@host`). Finished games are appended to `data/human_games.jsonl`
 (spec + move history), which can later be turned into human preference pairs for DPO.
+
+## Deploy the game to GitHub Pages
+GitHub Pages is static hosting, so the page runs the real Python package in the browser with
+[Pyodide](https://pyodide.org) (pinned to 0.27.7, loaded from the jsDelivr CDN). There is no server and no
+separate JavaScript port, so the website always matches the research code.
+
+1. Push the repo to GitHub (`main` branch).
+2. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
+3. The `pages` workflow builds `site/` (`index.html` + `pokerl.zip`) and deploys it to
+   `https://<your-username>.github.io/<repo-name>/`. The first visit downloads ~10 MB (Pyodide); later visits are cached.
+
+Preview locally: `python scripts/build_site.py && python -m http.server -d site 8000`, then open http://localhost:8000.
+In the hosted version, finished games are kept in the browser (localStorage) and can be saved with
+**Download my games** (JSONL with the same format as `data/human_games.jsonl`). The `llm` opponent is only
+available with the local server (`python -m pokerl.play`), since a static page cannot reach your GPU.
 
 ## Quickstart
 ```bash
