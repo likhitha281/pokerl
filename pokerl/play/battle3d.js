@@ -1,4 +1,4 @@
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.1/build/three.module.js";
+import * as THREE from "three";
 
 export class Battle3D {
   constructor(container) {

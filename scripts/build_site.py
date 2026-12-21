@@ -40,12 +40,11 @@ shutil.copy(
     out / "index.html",
 )
 
-battle3d = play_dir / "battle3d.js"
-
-if battle3d.exists():
+# Copy frontend JavaScript modules.
+for js_file in sorted(play_dir.glob("*.js")):
     shutil.copy(
-        battle3d,
-        out / "battle3d.js",
+        js_file,
+        out / js_file.name,
     )
 
 
