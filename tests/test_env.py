@@ -110,3 +110,20 @@ def test_elo_orders_correctly():
     games = {k: 40 for k in wins}
     elo = fit_elo(["a", "b", "c"], wins, games)
     assert elo["a"] > elo["b"] > elo["c"]
+
+
+def test_play_game_api(tmp_path, monkeypatch):
+    import pokerl.play.server as srv
+    from pokerl.play.server import Game
+    monkeypatch.setattr(srv, "LOG_PATH", tmp_path / "games.jsonl")
+    g = Game("greedy", seed=3)
+    v = g.view()
+    assert len(v["you"]["moves"]) == 4 and v["opp"]["known"] == [] and not v["done"]
+    n = 0
+    while not g.b.done and n < 120:
+        g.move(g.b.legal_actions(0)[0]); n += 1
+    v = g.view()
+    assert v["done"] and v["result"] in ("you", "opponent", "draw") and v["events"]
+    with pytest.raises(ValueError):
+        g.move(0)
+    assert (tmp_path / "games.jsonl").read_text().count("\n") == 1  # finished game logged once

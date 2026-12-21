@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PokéRL: battle the agents</title>
+<style>
+:root{--bg:#dfe7dc;--panel:#f3f6ef;--ink:#1d2b26;--mute:#5b6b63;--line:#b9c6b8;--gold:#c98f0a;--ok:#3f8f4f;--warn:#d6a21c;--bad:#c0452f;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#18211f;--panel:#222d2a;--ink:#e7efe6;--mute:#93a59b;--line:#385047;--gold:#e8b53a;--ok:#5fb872;--warn:#e3b341;--bad:#e0654d;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:760px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;margin-bottom:14px}
+h1{font:italic 700 1.5rem/1 Georgia,ui-serif,serif;margin:0}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:.9rem;color:var(--mute)}
+select,button{font:inherit;color:inherit}
+select{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:7px 13px;cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.field{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:14px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+ background-image:linear-gradient(160deg,transparent 55%,color-mix(in srgb,var(--ok) 14%,transparent) 55%)}
+.plate{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px}
+.plate.opp{grid-column:1;grid-row:1}
+.plate.you{grid-column:2;grid-row:2}
+.name{font:700 1.15rem/1.2 Georgia,ui-serif,serif}
+.tag{display:inline-block;font-size:.78rem;padding:1px 8px;border-radius:99px;color:#fff;margin-left:6px;vertical-align:middle}
+.sub{font-size:.85rem;color:var(--mute);margin:2px 0 6px}
+.bar{height:11px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;transition:width .5s,background-color .5s}
+.hp{font-size:.85rem;margin-top:4px;font-variant-numeric:tabular-nums}
+.moves{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.mv{text-align:left;background:var(--panel);border:1px solid var(--line);border-left:7px solid var(--c);border-radius:8px;padding:9px 11px;cursor:pointer;min-height:68px}
+.mv:hover:not(:disabled){border-color:var(--gold);border-left-color:var(--c)}
+.mv:disabled{opacity:.45;cursor:not-allowed}
+.mv b{display:block}.mv span{font-size:.82rem;color:var(--mute)}
+.eff{float:right;font-weight:700;font-size:.85rem;color:var(--gold)}
+.log{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:92px}
+.log p{margin:2px 0}
+.end{margin:14px 0;padding:14px;border-radius:10px;border:2px solid var(--gold);font:700 1.2rem Georgia,ui-serif,serif;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+[hidden]{display:none!important}
+@media (max-width:520px){.moves{grid-template-columns:1fr}.field{padding:10px;gap:10px}}
+@media (prefers-reduced-motion:reduce){.bar>i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>PokéRL</h1>
+  <div class="ctl">
+    <label>Opponent <select id="opp"></select></label>
+    <label><input type="checkbox" id="hints"> Show type hints</label>
+    <button class="btn" id="new">New battle</button>
+  </div>
+</header>
+<section class="field" aria-label="Battle field">
+  <div class="plate opp" id="opp-plate"></div>
+  <div class="plate you" id="you-plate"></div>
+</section>
+<div class="end" id="end" hidden><span id="end-text"></span><button class="btn" id="again">Battle again</button></div>
+<section class="moves" id="moves" aria-label="Your moves"></section>
+<section class="log" id="log" aria-live="polite"></section>
+</main>
+<script>
+const COLORS={Normal:"#8f8f84",Fire:"#d8572a",Water:"#3c7dd9",Grass:"#4e9f4a",Electric:"#c9a114",Rock:"#8e7a55",Ice:"#4fb0c4",Steel:"#7d899a",Psychic:"#c75a9b",Ghost:"#6c5b9e"};
+const $=id=>document.getElementById(id);
+let game=null,busy=false;
+const el=(t,props={},...kids)=>{const e=Object.assign(document.createElement(t),props);kids.forEach(k=>e.append(k));return e};
+async function api(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error);return j}
+function plate(c,box,showStatus,extra){
+  box.replaceChildren();
+  const tag=el("span",{className:"tag",textContent:c.type});tag.style.background=COLORS[c.type];
+  box.append(el("div",{className:"name"},c.name,tag));
+  const st=[c.poisoned?"Poisoned":null,c.atk_stage?`Attack ${c.atk_stage>0?"+":""}${c.atk_stage}`:null].filter(Boolean).join(", ")||"Healthy";
+  box.append(el("div",{className:"sub",textContent:`${st} · Speed ${c.speed}`}));
+  const f=c.hp/c.max_hp,bar=el("div",{className:"bar"},el("i"));
+  bar.firstChild.style.width=(f*100)+"%";bar.firstChild.style.background=f>.5?"var(--ok)":f>.2?"var(--warn)":"var(--bad)";
+  box.append(bar,el("div",{className:"hp",textContent:`${c.hp} / ${c.max_hp} HP`}));
+  if(extra)box.append(extra);
+}
+function render(g){
+  game=g;
+  const known=g.opp.known.length?"Seen: "+g.opp.known.join(", ")+(g.opp.unknown?` · ${g.opp.unknown} unseen`:""):`${g.opp.unknown} moves unseen`;
+  plate(g.opp,$("opp-plate"),true,el("div",{className:"sub",textContent:known}));
+  plate(g.you,$("you-plate"),true);
+  const mv=$("moves");mv.replaceChildren();
+  g.you.moves.forEach((m,i)=>{
+    const b=el("button",{className:"mv",disabled:!g.you.moves[i].legal||g.done||busy,type:"button"});
+    b.style.setProperty("--c",COLORS[m.type]);
+    if($("hints").checked&&m.eff!==null)b.append(el("span",{className:"eff",textContent:m.eff===0?"No effect":`×${m.eff}`}));
+    b.append(el("b",{textContent:m.name}),el("span",{textContent:m.text.split(" — ").slice(1).join(" — ")+(m.pp!==null?` · ${m.pp} left`:"")}));
+    b.onclick=()=>play(i);mv.append(b);
+  });
+  const log=$("log");log.replaceChildren();
+  (g.events||[]).forEach(t=>log.append(el("p",{textContent:t})));
+  $("end").hidden=!g.done;
+  if(g.done)$("end-text").textContent=g.result==="you"?"You won!":g.result==="opponent"?"You lost.":"Draw: time ran out.";
+}
+async function play(i){if(busy||game.done)return;busy=true;try{render(await api("/api/move",{id:game.id,move:i}))}catch(e){$("log").replaceChildren(el("p",{textContent:e.message}))}busy=false;render(game)}
+async function start(){render(await api("/api/new",{opponent:$("opp").value}))}
+(async()=>{
+  const names=await (await fetch("/api/opponents")).json();
+  names.forEach(n=>$("opp").append(el("option",{value:n,textContent:n,selected:n==="type-aware"})));
+  $("new").onclick=start;$("again").onclick=start;$("hints").onchange=()=>game&&render(game);
+  start();
+})();
+</script>
+</body>
+</html>
