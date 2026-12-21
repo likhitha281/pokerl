@@ -50,6 +50,7 @@ select{background:var(--panel);border:1px solid var(--line);border-radius:6px;pa
     <label>Opponent <select id="opp"></select></label>
     <label><input type="checkbox" id="hints"> Show type hints</label>
     <button class="btn" id="new">New battle</button>
+    <button class="btn" id="dl" hidden>Download my games</button>
   </div>
 </header>
 <section class="field" aria-label="Battle field">
@@ -65,7 +66,33 @@ const COLORS={Normal:"#8f8f84",Fire:"#d8572a",Water:"#3c7dd9",Grass:"#4e9f4a",El
 const $=id=>document.getElementById(id);
 let game=null,busy=false;
 const el=(t,props={},...kids)=>{const e=Object.assign(document.createElement(t),props);kids.forEach(k=>e.append(k));return e};
-async function api(path,body){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error);return j}
+const PYODIDE="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
+let backend="server",pyHandle=null;
+async function api(path,body){
+  if(backend==="static"){
+    const r=JSON.parse(pyHandle(path,JSON.stringify(body)));
+    if(r.status!==200)throw new Error(r.body.error);
+    return r.body;
+  }
+  const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j=await r.json();if(!r.ok)throw new Error(j.error);return j;
+}
+const say=t=>$("log").replaceChildren(el("p",{textContent:t}));
+const tick=()=>new Promise(r=>setTimeout(r,30));
+async function bootStatic(){
+  say("Loading the game engine. This is about 10 MB on your first visit.");
+  await new Promise((ok,fail)=>{const s=el("script",{src:PYODIDE+"pyodide.js",onload:ok,onerror:()=>fail(new Error("Could not load Pyodide from the CDN."))});document.head.append(s)});
+  const py=await loadPyodide({indexURL:PYODIDE});
+  const z=await fetch("pokerl.zip");if(!z.ok)throw new Error("pokerl.zip not found. Serve the built site/ folder over HTTP.");
+  py.unpackArchive(await z.arrayBuffer(),"zip");
+  py.runPython("from pokerl.play.game import handle_json");
+  const h=py.globals.get("handle_json");pyHandle=(p,b)=>h(p,b);
+  return JSON.parse(pyHandle("api/opponents","{}")).body;
+}
+const KEY="pokerl_games";
+const saved=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch{return[]}};
+function keep(g){try{const a=saved();if(!a.some(r=>r.ts===g.record.ts)){a.push(g.record);localStorage.setItem(KEY,JSON.stringify(a))}}catch{}}
+function download(){const t=saved().map(r=>JSON.stringify(r)).join("\n");const u=URL.createObjectURL(new Blob([t],{type:"application/jsonl"}));const a=el("a",{href:u,download:"pokerl_human_games.jsonl"});a.click();URL.revokeObjectURL(u)}
 function plate(c,box,showStatus,extra){
   box.replaceChildren();
   const tag=el("span",{className:"tag",textContent:c.type});tag.style.background=COLORS[c.type];
@@ -93,14 +120,18 @@ function render(g){
   const log=$("log");log.replaceChildren();
   (g.events||[]).forEach(t=>log.append(el("p",{textContent:t})));
   $("end").hidden=!g.done;
+  if(g.done&&backend==="static"&&g.record){keep(g);$("dl").hidden=false}
   if(g.done)$("end-text").textContent=g.result==="you"?"You won!":g.result==="opponent"?"You lost.":"Draw: time ran out.";
 }
-async function play(i){if(busy||game.done)return;busy=true;try{render(await api("/api/move",{id:game.id,move:i}))}catch(e){$("log").replaceChildren(el("p",{textContent:e.message}))}busy=false;render(game)}
-async function start(){render(await api("/api/new",{opponent:$("opp").value}))}
+async function play(i){if(busy||game.done)return;busy=true;try{if(backend==="static"){say("Opponent is thinking…");await tick()}render(await api("api/move",{id:game.id,move:i}))}catch(e){$("log").replaceChildren(el("p",{textContent:e.message}))}busy=false;render(game)}
+async function start(){render(await api("api/new",{opponent:$("opp").value}))}
 (async()=>{
-  const names=await (await fetch("/api/opponents")).json();
+  let names;
+  try{const r=await fetch("api/opponents");if(!r.ok)throw 0;names=await r.json()}
+  catch{try{backend="static";names=await bootStatic()}catch(e){say("Could not start: "+e.message);return}}
   names.forEach(n=>$("opp").append(el("option",{value:n,textContent:n,selected:n==="type-aware"})));
-  $("new").onclick=start;$("again").onclick=start;$("hints").onchange=()=>game&&render(game);
+  $("new").onclick=start;$("again").onclick=start;$("dl").onclick=download;$("hints").onchange=()=>game&&render(game);
+  $("dl").hidden=backend!=="static"||!saved().length;
   start();
 })();
 </script>
