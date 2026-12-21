@@ -1,15 +1,12 @@
-"""Build the static GitHub Pages site into ./site.
+"""Build the static PokéRL GitHub Pages site into ./site.
 
-The static site runs the real Python PokéRL package in the browser via
-Pyodide while Three.js handles the 3D battle presentation.
+The browser runs the real Python battle engine through Pyodide while
+Three.js handles the 3D presentation.
 
 Usage:
 
     python scripts/build_site.py
     python -m http.server -d site 8000
-
-Preview:
-    http://localhost:8000
 """
 
 import shutil
@@ -19,20 +16,28 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
 out = root / "site"
+
 play_dir = root / "pokerl" / "play"
 assets_dir = play_dir / "assets"
 
 
 # ---------------------------------------------------------------------
-# Clean build directory
+# Clean output
 # ---------------------------------------------------------------------
 
-shutil.rmtree(out, ignore_errors=True)
-out.mkdir(parents=True)
+shutil.rmtree(
+    out,
+    ignore_errors=True,
+)
+
+out.mkdir(
+    parents=True,
+    exist_ok=True,
+)
 
 
 # ---------------------------------------------------------------------
-# Frontend
+# HTML
 # ---------------------------------------------------------------------
 
 shutil.copy(
@@ -40,8 +45,14 @@ shutil.copy(
     out / "index.html",
 )
 
-# Copy frontend JavaScript modules.
-for js_file in sorted(play_dir.glob("*.js")):
+
+# ---------------------------------------------------------------------
+# JavaScript modules
+# ---------------------------------------------------------------------
+
+for js_file in sorted(
+    play_dir.glob("*.js")
+):
     shutil.copy(
         js_file,
         out / js_file.name,
@@ -49,7 +60,7 @@ for js_file in sorted(play_dir.glob("*.js")):
 
 
 # ---------------------------------------------------------------------
-# Game assets
+# Models / textures / audio
 # ---------------------------------------------------------------------
 
 if assets_dir.exists():
@@ -69,12 +80,12 @@ with zipfile.ZipFile(
     zipfile.ZIP_DEFLATED,
 ) as z:
 
-    for f in sorted(
+    for file in sorted(
         (root / "pokerl").rglob("*.py")
     ):
         z.write(
-            f,
-            f.relative_to(root),
+            file,
+            file.relative_to(root),
         )
 
 
@@ -86,24 +97,33 @@ with zipfile.ZipFile(
 
 
 # ---------------------------------------------------------------------
-# Build summary
+# Build report
 # ---------------------------------------------------------------------
 
 zip_size = (
     out / "pokerl.zip"
 ).stat().st_size // 1024
 
+
 print()
 print("PokéRL static build complete")
-print("----------------------------")
+print("=" * 40)
+
 print("Output:", out)
 print("Python package:", f"{zip_size} KB")
-print()
-print("Included:")
 
-for path in sorted(out.rglob("*")):
+print()
+print("Files:")
+
+for path in sorted(
+    out.rglob("*")
+):
     if path.is_file():
+
+        relative = path.relative_to(out)
+
+        size = path.stat().st_size // 1024
+
         print(
-            " -",
-            path.relative_to(out)
+            f" - {relative} ({size} KB)"
         )
