@@ -1,3 +1,4 @@
+import { modelFor } from "./model-registry.js";
 import * as THREE from "three";
 
 import {
@@ -643,6 +644,34 @@ export class Battle3D {
      MODEL
      ========================================================== */
 
+  /* Load the opponent as a real Creature3D (same pipeline as the player).
+     The model is parented under the fallback group so existing attack/shake
+     movement still applies; the procedural placeholder is hidden. */
+  async setOpponentCreature(name) {
+    if (!name || this.currentOpponentName === name || this.loadingOpponentName === name) return;
+    this.loadingOpponentName = name;
+    try {
+      if (this.opponentCreature) { this.opponentCreature.dispose(); this.opponentCreature = null; }
+      const cfg = modelFor(name);
+      const creature = new Creature3D(this.scene, { name, side: "opponent" });
+      await creature.load(cfg.url, { scale: cfg.scale, position: [0, 0, 0], rotationY: cfg.rotationY - Math.PI / 2 });
+      if (creature.model) {
+        this.opponent.children.forEach(c => { c.visible = false; });
+        this.scene.remove(creature.model);
+        this.opponent.add(creature.model);
+        creature.model.position.set(0, 0, 0);
+      }
+      this.opponentCreature = creature;
+      this.currentOpponentName = name;
+    } catch (error) {
+      console.error("[PokéRL] Opponent model failed; using placeholder", error);
+      this.opponent.children.forEach(c => { c.visible = true; });
+      this.currentOpponentName = null;
+    } finally {
+      this.loadingOpponentName = null;
+    }
+  }
+
   async setPlayerCreature(name) {
 
     if(!name) {
@@ -701,7 +730,7 @@ export class Battle3D {
 
 
       await creature.load(
-        PLAYER_MODEL.url,
+        modelFor(name).url,
         {
           scale:
             PLAYER_MODEL.scale,

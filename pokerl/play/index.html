@@ -1793,6 +1793,19 @@ select{
 </section>
 
 </main>
+<section id="ai-analysis" class="ai-analysis" aria-labelledby="ai-h" style="max-width:1100px;margin:32px auto;padding:0 16px">
+<h2 id="ai-h">AI analysis: what each opponent actually does</h2>
+<p>These describe the implemented algorithms in <code>pokerl/agents</code>. They are explanations, not recorded reasoning.</p>
+<dl>
+<dt>Random</dt><dd>Samples uniformly among legal moves (moves with uses left).</dd>
+<dt>Greedy</dt><dd>Picks the move with the highest accuracy-weighted expected damage. Ignores healing, poison, Protect and Focus.</dd>
+<dt>Type-aware</dt><dd>Hand-written heuristic: KO probability, speed and priority, type matchup, and when to heal, poison, boost or Protect. Uses only moves the opponent has revealed.</dd>
+<dt>MCTS</dt><dd>Simultaneous-move UCT search over simulated battles (60 iterations in the browser, greedy playouts). It sees the true battle state, so it is a planning baseline rather than a fair partial-information player.</dd>
+</dl>
+<h3>System</h3>
+<p>Simulator &rarr; Gymnasium env &rarr; agents (Random, Greedy, Type-aware, MCTS, LLM) &rarr; training (SFT, DPO, GRPO) &rarr; vLLM inference &rarr; evaluation (Elo, generalization, reward hacking). The simulator is authoritative; this page only presents its results.</p>
+</section>
+
 
 
 <section class="about">

@@ -884,6 +884,7 @@ function render(
     battle3d.setPlayerCreature(
       state.you.name
     );
+    if (state.opp) battle3d.setOpponentCreature(state.opp.name);
   }
 
 

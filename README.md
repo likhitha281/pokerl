@@ -44,6 +44,38 @@ Reward-hacking demo (`results/reward_hacking.txt`): against a boss that can heal
 threshold of 40%, the farming policy never wins (0% over 100 turns) yet earns a flawed-reward return of 1.85 versus 0.60
 for the policy that wins. Under the sparse reward it correctly scores 0.00 vs 1.00.
 
+## Interactive 3D game (browser)
+The browser game renders the battle with **Three.js / WebGL** and **glTF** models, while the **real Python simulator
+runs in the browser via Pyodide** (or on a local server). The simulator stays authoritative for HP, damage, legality,
+PP, status and opponent actions; the frontend only presents results.
+
+Frontend modules in `pokerl/play/`:
+
+| File | Role |
+|---|---|
+| `index.html` | Page, styling, AI-analysis section |
+| `game-ui.js` | HUD, move panel, backend selection (server or Pyodide), game records and download |
+| `battle3d.js` | Three.js scene, arena, lighting, camera moves, player and opponent creatures |
+| `creature3d.js` | `Creature3D`: glTF loading, `AnimationMixer`, idle/attack/hit/faint with procedural fallbacks |
+| `model-registry.js` | Creature name to model/scale/rotation, with a shared fallback model |
+| `battle-director.js` | Turns the already-resolved Python turn into a sequenced presentation |
+| `battle-effects.js` | Projectile and impact effects |
+| `assets/` | glTF models, textures, audio (currently one model: `cinderox.gltf`) |
+
+Both fighters are `Creature3D` instances loaded through the registry. Only one unique model exists today, so other
+creatures reuse it while keeping their real names and types in the HUD. Add a dedicated model by adding one registry entry.
+
+Build and serve the static site (the build copies `pokerl/play/*.js` and `assets/` automatically):
+```bash
+python scripts/build_site.py
+python -m http.server -d site 8000      # http://localhost:8000
+```
+
+**Status of the game UI:** implemented: 3D arena, glTF player and opponent through the registry, directed turn
+presentation, AI-analysis section. Not verified in a real browser by the author of this change (static checks, tests
+and build only). Planned: dedicated camera-director module, per-type VFX for all ten types, intro and battle summary
+screens, unique models per creature, audio.
+
 ## Play it yourself
 ```bash
 python -m pokerl.play                          # browser UI at http://127.0.0.1:8765
